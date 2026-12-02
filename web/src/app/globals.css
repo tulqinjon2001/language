@@ -1,0 +1,160 @@
+@import "tailwindcss";
+
+/*
+ * Russkiy dizayn tizimi
+ * Brend: Samarqand firuzasi (turquoise) + za'faron (mukofotlar uchun).
+ * Semantik ranglar CSS o'zgaruvchilari orqali: yorug' va qorong'i rejim data-theme orqali.
+ */
+
+:root {
+  --bg: #f5f7f8;
+  --surface: #ffffff;
+  --surface-2: #f0f3f5;
+  --surface-3: #e7ecef;
+  --line: #e3e8ec;
+  --line-strong: #cfd7dd;
+  --fg: #0d1b22;
+  --fg-2: #33444d;
+  --muted: #65757e;
+  --subtle: #94a2aa;
+  --shadow: 13 27 34;
+}
+
+/* Qorong'i rejim: <html data-theme="dark"> (foydalanuvchi tanlovi yoki tizim sozlamasi) */
+:root[data-theme="dark"] {
+  --bg: #081014;
+  --surface: #0e181d;
+  --surface-2: #132128;
+  --surface-3: #1a2a32;
+  --line: #1d2d35;
+  --line-strong: #2a3e48;
+  --fg: #e9f1f4;
+  --fg-2: #c3d1d7;
+  --muted: #8ea0a8;
+  --subtle: #5f727b;
+  --shadow: 0 0 0;
+  color-scheme: dark;
+}
+
+/* JavaScript hali ishlamagan paytda tizim sozlamasiga amal qilamiz */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bg: #081014;
+    --surface: #0e181d;
+    --surface-2: #132128;
+    --surface-3: #1a2a32;
+    --line: #1d2d35;
+    --line-strong: #2a3e48;
+    --fg: #e9f1f4;
+    --fg-2: #c3d1d7;
+    --muted: #8ea0a8;
+    --subtle: #5f727b;
+    --shadow: 0 0 0;
+  }
+}
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+}
+
+@theme {
+  /* Firuza: asosiy brend rangi */
+  --color-brand-50: #ecfdfb;
+  --color-brand-100: #cdf8f2;
+  --color-brand-200: #9df0e6;
+  --color-brand-300: #62e0d5;
+  --color-brand-400: #2dc6bd;
+  --color-brand-500: #12a9a3;
+  --color-brand-600: #0b8884;
+  --color-brand-700: #0e6c6a;
+  --color-brand-800: #115656;
+  --color-brand-900: #124848;
+  --color-brand-950: #032b2c;
+
+  /* Za'faron: XP, streak, yutuqlar */
+  --color-gold-50: #fff8eb;
+  --color-gold-100: #feeac7;
+  --color-gold-200: #fdd38a;
+  --color-gold-300: #fcb64d;
+  --color-gold-400: #fb9d24;
+  --color-gold-500: #f47b0b;
+  --color-gold-600: #d85a06;
+  --color-gold-700: #b33e09;
+
+  --radius-card: 1.25rem;
+
+  --animate-pop: pop 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  --animate-fade-up: fade-up 0.35s ease-out both;
+  --animate-flip-in: flip-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  @keyframes pop {
+    0% { transform: translateY(6px) scale(0.97); opacity: 0; }
+    100% { transform: none; opacity: 1; }
+  }
+  @keyframes fade-up {
+    0% { transform: translateY(8px); opacity: 0; }
+    100% { transform: none; opacity: 1; }
+  }
+  @keyframes flip-in {
+    0% { transform: perspective(800px) rotateX(-12deg) translateY(8px); opacity: 0; }
+    100% { transform: none; opacity: 1; }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-brand-400) 35%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+    border-radius: 0.5rem;
+  }
+}
+
+@utility shadow-soft {
+  box-shadow:
+    0 1px 2px rgb(var(--shadow) / 0.04),
+    0 4px 16px -4px rgb(var(--shadow) / 0.08);
+}
+
+@utility shadow-lift {
+  box-shadow:
+    0 2px 4px rgb(var(--shadow) / 0.05),
+    0 16px 40px -12px rgb(var(--shadow) / 0.18);
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
