@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Bot, Keyboard, Languages, Loader2, Mic, Send, SkipForward, Sparkles } from "lucide-react";
+import { ArrowRight, AudioLines, Bot, Keyboard, Languages, Loader2, Mic, Send, SkipForward, Sparkles } from "lucide-react";
 import type { ChatReply } from "@/app/api/suhbat/route";
 import CyrillicKeyboard from "@/components/CyrillicKeyboard";
 import { Button, Card, cn, Notice, SpeakButton } from "@/components/ui";
 import type { Lesson } from "@/lib/lessons";
-import { speak } from "@/lib/speech";
+import { speak, stopSpeaking } from "@/lib/speech";
 import { speechSupported, useSpeechRecognition } from "@/lib/useSpeech";
 import { stripStress, withStress } from "@/lib/vocab";
 
@@ -22,8 +22,26 @@ export default function Chat({ l, onFinish }: { l: Lesson; onFinish: () => void 
   const [finished, setFinished] = useState(false);
   const [showUz, setShowUz] = useState<Record<number, boolean>>({});
   const [kb, setKb] = useState(false);
-  const { listen, listening, error: micError } = useSpeechRecognition();
+  const [voiceMode, setVoiceMode] = useState(false);
+  const { listen, stop, listening, interim, error: micError } = useSpeechRecognition();
+  const voiceRef = useRef(false);
+  const submitRef = useRef<(t: string) => void>(() => {});
   const started = useRef(false);
+
+  function toggleVoice() {
+    const on = !voiceMode;
+    setVoiceMode(on);
+    voiceRef.current = on;
+    if (on) {
+      // oxirgi AI gapini qayta aytib, so'ng tinglaymiz
+      const last = [...msgs].reverse().find((m) => m.role === "assistant");
+      if (last) speak(last.content, 0.85, () => voiceRef.current && listen((t) => submitRef.current(t)));
+      else listen((t) => submitRef.current(t));
+    } else {
+      stopSpeaking();
+      stop();
+    }
+  }
   const endRef = useRef<HTMLDivElement>(null);
 
   async function send(history: Msg[]) {
@@ -48,7 +66,10 @@ export default function Chat({ l, onFinish }: { l: Lesson; onFinish: () => void 
         if (last?.role === "user" && r.correction) copy[copy.length - 1] = { ...last, correction: r.correction };
         return [...copy, { role: "assistant", content: r.reply, uz: r.translation }];
       });
-      speak(r.reply);
+      // ovozli rejimda AI gapirib bo'lgach mikrofon o'zi yoqiladi
+      speak(r.reply, 0.85, () => {
+        if (voiceRef.current && !r.finished) listen((t) => submitRef.current(t));
+      });
       if (r.finished) setFinished(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Xatolik yuz berdi.");
@@ -76,6 +97,11 @@ export default function Chat({ l, onFinish }: { l: Lesson; onFinish: () => void 
     setInput("");
     send(next);
   }
+  useEffect(() => {
+    submitRef.current = submit;
+  });
+
+  useEffect(() => () => stopSpeaking(), []);
 
   return (
     <>
@@ -142,6 +168,19 @@ export default function Chat({ l, onFinish }: { l: Lesson; onFinish: () => void 
         </div>
 
         <div className="space-y-3 border-t border-line p-4 sm:px-6">
+          {voiceMode && !finished && (
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-brand-50 px-4 py-2.5 text-sm text-brand-700 dark:bg-brand-500/15 dark:text-brand-200">
+              <span className="flex items-center gap-2">
+                <AudioLines className="size-4" />
+                {busy ? "AI o'ylayapti…" : listening ? (interim ? `«${interim}» — 3 soniya jim tursangiz yuboraman` : "Eshityapman — ruscha gapiring…") : "AI gapiryapti… so'ng mikrofon yoqiladi"}
+              </span>
+              {!listening && !busy && (
+                <button type="button" onClick={() => listen((t) => submitRef.current(t))} className="font-semibold underline">
+                  Gapirish
+                </button>
+              )}
+            </div>
+          )}
           {(error || micError) && <Notice>{error ?? micError}</Notice>}
           {error && !msgs.length && (
             <Button variant="secondary" size="sm" onClick={() => send([])}>
@@ -175,7 +214,22 @@ export default function Chat({ l, onFinish }: { l: Lesson; onFinish: () => void 
                 {speechSupported() && (
                   <button
                     type="button"
-                    onClick={() => listen((t) => submit(t))}
+                    onClick={toggleVoice}
+                    aria-pressed={voiceMode}
+                    aria-label="Ovozli suhbat rejimi"
+                    title="Ovozli suhbat rejimi (qo'lsiz)"
+                    className={cn("grid size-12 shrink-0 place-items-center rounded-xl border transition", voiceMode ? "border-brand-400 bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300" : "border-line text-muted hover:bg-surface-2")}
+                  >
+                    <AudioLines className="size-5" />
+                  </button>
+                )}
+                {speechSupported() && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stopSpeaking();
+                      listen((t) => submit(t));
+                    }}
                     disabled={busy}
                     aria-label="Gapirib javob berish"
                     title="Gapirib javob berish"

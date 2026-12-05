@@ -54,6 +54,8 @@ export async function POST(req: Request) {
         `Lesson topic: ${lesson.title} — ${lesson.goal}. Grammar focus: ${lesson.grammar.title}.`,
         `Prefer these words: ${lesson.words.map((w) => plain(w.ru)).join(", ")}.`,
         "Use only very simple Russian (A1). Keep each reply to 1-2 short sentences and ask one simple question to keep the learner talking.",
+        "Stay strictly on the scenario and lesson topic. If the learner goes off-topic or says something unrelated, politely steer back in simple Russian with a question about the scenario; never follow the tangent.",
+        "The conversation may be spoken aloud: voice recognition can misspell words, so judge by the intended meaning and do not correct likely transcription errors.",
         "If the learner writes in Uzbek or English, answer in simple Russian and give the correction showing how to say it in Russian.",
         "Corrections: be kind, only real mistakes, ignore missing punctuation, capital letters, stress marks and ё/е.",
         mustFinish ? "This is the last turn: say a warm goodbye in Russian and set finished=true." : "",

@@ -6,6 +6,7 @@ import { useCallback, useRef, useState } from "react";
 
 type Recognition = {
   lang: string;
+  continuous: boolean;
   interimResults: boolean;
   maxAlternatives: number;
   start: () => void;
@@ -25,27 +26,51 @@ export function speechSupported(): boolean {
   return getCtor() !== null;
 }
 
+const SILENCE_MS = 3000; // shuncha jimlikdan keyin gap tugagan deb hisoblanadi
+
 export function useSpeechRecognition() {
   const [listening, setListening] = useState(false);
+  const [interim, setInterim] = useState("");
   const [error, setError] = useState<string | null>(null);
   const rec = useRef<Recognition | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const listen = useCallback((onText: (text: string) => void) => {
+  const listen = useCallback((onText: (text: string) => void, silenceMs = SILENCE_MS) => {
     const Ctor = getCtor();
     if (!Ctor) {
       setError("Brauzeringiz ovozni tanimaydi. Chrome yoki Edge'dan foydalaning.");
       return;
     }
+    if (timer.current) clearTimeout(timer.current);
     rec.current?.stop();
     const r = new Ctor();
     r.lang = "ru-RU";
-    r.interimResults = false;
+    r.continuous = true;
+    r.interimResults = true;
     r.maxAlternatives = 1;
+    let text = "";
+    let delivered = false;
+    const deliver = () => {
+      if (timer.current) clearTimeout(timer.current);
+      if (delivered) return;
+      delivered = true;
+      const t = text.trim();
+      if (t) onText(t);
+    };
     r.onresult = (e) => {
-      const text = e.results[0]?.[0]?.transcript ?? "";
-      onText(text);
+      text = Array.from(e.results)
+        .map((x) => x[0]?.transcript ?? "")
+        .join(" ");
+      setInterim(text);
+      // har yangi so'zda 3 soniyalik kutishni qaytadan boshlaymiz
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        deliver();
+        r.stop();
+      }, silenceMs);
     };
     r.onerror = (e) => {
+      if (e.error === "aborted") return;
       setError(
         e.error === "not-allowed"
           ? "Mikrofonga ruxsat berilmagan. Brauzer sozlamalarida ruxsat bering."
@@ -54,17 +79,23 @@ export function useSpeechRecognition() {
             : "Ovozni tanib bo'lmadi.",
       );
     };
-    r.onend = () => setListening(false);
+    r.onend = () => {
+      deliver();
+      setListening(false);
+      setInterim("");
+    };
     setError(null);
+    setInterim("");
     setListening(true);
     rec.current = r;
     r.start();
   }, []);
 
   const stop = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
     rec.current?.stop();
     setListening(false);
   }, []);
 
-  return { listen, stop, listening, error };
+  return { listen, stop, listening, interim, error };
 }

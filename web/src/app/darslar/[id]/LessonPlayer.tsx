@@ -226,7 +226,7 @@ function SpeakStep({ l, onNext }: { l: Lesson; onNext: () => void }) {
                   <button
                     onClick={() => {
                       setActive(i);
-                      listen((text) => setResults((rs) => ({ ...rs, [i]: { said: text, score: similarity(d.ru, text) } })));
+                      listen((text) => setResults((rs) => ({ ...rs, [i]: { said: text, score: similarity(d.ru, text) } })), 1200);
                     }}
                     aria-label="Gapirish"
                     title="Bosing va gapiring"
